@@ -611,7 +611,7 @@ async def ask_command(m: Message, command: CommandObject):
         return await m.answer(f"<b>{course['title']}</b>\n\n{course['text']}", parse_mode="HTML")
     await m.answer("Bu savolga hozir tayyor ma’lumotim yo‘q. Kurslar bo‘yicha «📚 Kurslar haqida» menyusidan tanlang. Misol yechish uchun /solve buyrug‘idan foydalaning.")
 
-@router.message(F.text)
+@router.message(F.text & ~F.text.startswith("/"))
 async def plain_text_math(m: Message, state: FSMContext):
     if await state.get_state() is not None:
         return
