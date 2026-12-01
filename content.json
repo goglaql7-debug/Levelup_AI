@@ -3,11 +3,15 @@
   "courses": {
     "milliy": {
       "title": "🎓 Milliy sertifikat Matematika",
-      "text": "Milliy sertifikat imtihoniga bosqichma-bosqich tayyorgarlik.\n\n• Online darslar\n• Mavzular bo'yicha amaliy mashqlar va testlar\n• O'qituvchi bilan savol-javob\n\nNarx, guruh jadvali va boshlanish sanasi haqida batafsil ma'lumot olish uchun ariza qoldiring — admin siz bilan bog'lanadi."
+      "text": "Milliy sertifikat imtihoniga puxta tayyorgarlik.\\n\\n• Online Premium — guruh bilan dars\\n• Online VIP — intensiv individual dars\\n• Har dars 2 soat; haftasiga 3 yoki 7 kunlik jadval\\n\\nOylik narx: Premium guruh — 699 000 so‘m; VIP intensiv — 4 000 000 so‘m."
     },
     "sat": {
       "title": "📐 SAT Math",
-      "text": "SAT Math bo'limiga puxta tayyorgarlik.\n\n• Online darslar\n• SAT formatidagi mashqlar va testlar\n• O'qituvchi bilan savol-javob\n\nNarx, guruh jadvali va boshlanish sanasi haqida batafsil ma'lumot olish uchun ariza qoldiring — admin siz bilan bog'lanadi."
+      "text": "SAT Math bo‘limiga puxta tayyorgarlik.\\n\\n• Online Premium — guruh bilan dars\\n• Online VIP — intensiv individual dars\\n• Har dars 2 soat; haftasiga 3 yoki 7 kunlik jadval\\n\\nOylik narx: Premium guruh — 699 000 so‘m; VIP intensiv — 4 000 000 so‘m."
+    },
+    "basic": {
+      "title": "➗ Boshlang‘ich matematika",
+      "text": "Matematikani asoslardan boshlab o‘rganish.\\n\\n• Online Premium — guruh bilan dars\\n• Online VIP — intensiv individual dars\\n• Har dars 2 soat; haftasiga 3 yoki 7 kunlik jadval\\n\\nOylik narx: Premium guruh — 699 000 so‘m; VIP intensiv — 4 000 000 so‘m."
     }
   },
   "followup_1": "Salom, {name}! 👋\n\nSiz yaqinda Level up Math botiga kirgandingiz. Bepul dars videolarini ko'rib chiqdingizmi?\n\nHoziroq ko'rib chiqing yoki kursga ariza qoldiring — admin barcha savollaringizga javob beradi.",
