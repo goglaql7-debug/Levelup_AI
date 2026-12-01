@@ -61,3 +61,20 @@ Eslatmalar faqat bot ishlab turganda yuboriladi (har 10 daqiqada tekshiriladi).
    (shunda arizalar va bepul dars videolari qayta ishga tushganda yo'qolmaydi)
 5. Start Command: `python bot.py` (railway.json da yozilgan; bo'sh bo'lsa Settings'da qo'lda yozing)
 6. Deployments → Logs da xato yo'qligini tekshiring, botga `/start` yozing.
+
+
+## Guruh xabarlari va matematik yordam
+
+**Maqsadli guruhni botga qo‘shish:** botni guruhga qo‘shing, so‘ng admin akkauntidan guruh ichida `/addgroup` yuboring. `/groups` ro‘yxatni ko‘rsatadi; `/removegroup` joriy guruhni chiqaradi. Admin shaxsiy chatda `/grouppost E'lon matni` yuborsa, xabar ro‘yxatdagi guruhlarga boradi. `/broadcast Matn` shaxsiy bot foydalanuvchilariga yuboriladi.
+
+**Matematik misollar:** `/solve 2x+3=7`, `/solve 3*(4+2)`, `/solve hosila x^2`, `/solve integral x^2`. Shaxsiy chatda oddiy arifmetik yoki tenglama ifodasini ham bevosita yuborish mumkin. Guruhda bot javob berishi uchun `/solve` buyrug‘idan foydalaning yoki botning xabariga javob yozing.
+
+`/ask Milliy sertifikat`, `/ask SAT`, `/ask Boshlang‘ich matematika` kurs tavsifi va narxlarini ko‘rsatadi. Boshqa erkin mavzulardagi AI javoblari uchun alohida AI xizmatining API kaliti kerak bo‘ladi; BotFather tokenining o‘zi bunga yetmaydi.
+
+**Kurs narxlari (oyiga):**
+- Boshlang‘ich matematika — guruh: 3 kun 299 000 so‘m, 7 kun 399 000 so‘m.
+- Milliy sertifikat — guruh: 3 kun 349 000 so‘m, 7 kun 549 000 so‘m.
+- SAT Math — guruh: 3 kun 549 000 so‘m, 7 kun 749 000 so‘m.
+- VIP intensiv — har uchala yo‘nalishda 3 yoki 7 kunlik jadval uchun 4 000 000 so‘m.
+
+Har dars 2 soat. Railway Variables ichida `BOT_TOKEN`, `ADMIN_ID`, `DATA_DIR=/data` saqlansin. `sympy` kutubxonasi `requirements.txt` orqali o‘rnatiladi.
