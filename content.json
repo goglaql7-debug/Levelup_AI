@@ -3,15 +3,15 @@
   "courses": {
     "milliy": {
       "title": "🎓 Milliy sertifikat Matematika",
-      "text": "Milliy sertifikat imtihoniga puxta tayyorgarlik.\\n\\n• Online Premium — guruh bilan dars\\n• Online VIP — intensiv individual dars\\n• Har dars 2 soat; haftasiga 3 yoki 7 kunlik jadval\\n\\nOylik narx: Premium guruh — 699 000 so‘m; VIP intensiv — 4 000 000 so‘m."
+      "text": "Milliy sertifikat bo‘yicha puxta tayyorgarlik.\\n\\n• Online Premium — guruh bilan dars\\n• Haftasiga 3 kun, har dars 2 soat: 349,000 so‘m/oy\\n• Haftasiga 7 kun, har dars 2 soat: 549,000 so‘m/oy\\n• Online VIP Intensiv — haftasiga 3 yoki 7 kun, har dars 2 soat: 4 000 000 so‘m/oy"
     },
     "sat": {
       "title": "📐 SAT Math",
-      "text": "SAT Math bo‘limiga puxta tayyorgarlik.\\n\\n• Online Premium — guruh bilan dars\\n• Online VIP — intensiv individual dars\\n• Har dars 2 soat; haftasiga 3 yoki 7 kunlik jadval\\n\\nOylik narx: Premium guruh — 699 000 so‘m; VIP intensiv — 4 000 000 so‘m."
+      "text": "SAT Math bo‘yicha puxta tayyorgarlik.\\n\\n• Online Premium — guruh bilan dars\\n• Haftasiga 3 kun, har dars 2 soat: 549,000 so‘m/oy\\n• Haftasiga 7 kun, har dars 2 soat: 749,000 so‘m/oy\\n• Online VIP Intensiv — haftasiga 3 yoki 7 kun, har dars 2 soat: 4 000 000 so‘m/oy"
     },
     "basic": {
       "title": "➗ Boshlang‘ich matematika",
-      "text": "Matematikani asoslardan boshlab o‘rganish.\\n\\n• Online Premium — guruh bilan dars\\n• Online VIP — intensiv individual dars\\n• Har dars 2 soat; haftasiga 3 yoki 7 kunlik jadval\\n\\nOylik narx: Premium guruh — 699 000 so‘m; VIP intensiv — 4 000 000 so‘m."
+      "text": "Boshlang‘ich matematika bo‘yicha puxta tayyorgarlik.\\n\\n• Online Premium — guruh bilan dars\\n• Haftasiga 3 kun, har dars 2 soat: 299,000 so‘m/oy\\n• Haftasiga 7 kun, har dars 2 soat: 399,000 so‘m/oy\\n• Online VIP Intensiv — haftasiga 3 yoki 7 kun, har dars 2 soat: 4 000 000 so‘m/oy"
     }
   },
   "followup_1": "Salom, {name}! 👋\n\nSiz yaqinda Level up Math botiga kirgandingiz. Bepul dars videolarini ko'rib chiqdingizmi?\n\nHoziroq ko'rib chiqing yoki kursga ariza qoldiring — admin barcha savollaringizga javob beradi.",
