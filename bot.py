@@ -4,7 +4,9 @@ Instagramdan kelgan o'quvchilarga: kurs haqida ma'lumot, ariza yig'ish,
 test/mashq va bepul dars videolari.
 """
 import asyncio
+import ast
 import json
+import re
 import logging
 import os
 import random
@@ -26,6 +28,7 @@ from aiogram.types import (
 )
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from dotenv import load_dotenv
+import sympy as sp
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
@@ -79,6 +82,12 @@ def init_db() -> None:
                 username TEXT,
                 source TEXT,
                 joined_at TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS target_groups (
+                chat_id INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                added_by INTEGER NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
             );
             CREATE TABLE IF NOT EXISTS applications (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -514,6 +523,152 @@ async def admin_broadcast(m: Message, command: CommandObject):
     await m.answer(f"Yuborildi: {sent}/{len(ids)}")
 
 
+
+# --------------------------------------------------------------- Q&A / math
+X, Y = sp.symbols("x y")
+SAFE_FUNCTIONS = {
+    "sqrt": sp.sqrt, "sin": sp.sin, "cos": sp.cos, "tan": sp.tan,
+    "log": sp.log, "ln": sp.log, "exp": sp.exp, "abs": sp.Abs,
+}
+def _math_node(node):
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        return sp.Integer(node.value) if isinstance(node.value, int) else sp.Float(node.value)
+    if isinstance(node, ast.Name):
+        names = {"x": X, "y": Y, "pi": sp.pi, "e": sp.E}
+        if node.id in names:
+            return names[node.id]
+        raise ValueError("Faqat x va y o‘zgaruvchilari va pi, e ishlatiladi.")
+    if isinstance(node, ast.BinOp):
+        left, right = _math_node(node.left), _math_node(node.right)
+        ops = {ast.Add: lambda: left + right, ast.Sub: lambda: left - right,
+               ast.Mult: lambda: left * right, ast.Div: lambda: left / right,
+               ast.Pow: lambda: left ** right, ast.Mod: lambda: sp.Mod(left, right)}
+        fn = ops.get(type(node.op))
+        if not fn: raise ValueError("Bu amal qo‘llab-quvvatlanmaydi.")
+        return fn()
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        value = _math_node(node.operand)
+        return value if isinstance(node.op, ast.UAdd) else -value
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in SAFE_FUNCTIONS:
+        if node.keywords or len(node.args) != 1: raise ValueError("Funksiya bitta argument oladi.")
+        return SAFE_FUNCTIONS[node.func.id](_math_node(node.args[0]))
+    raise ValueError("Ifodada ruxsat etilmagan belgi yoki amal bor.")
+
+def _parse_math(text):
+    text = text.strip().replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-").replace("^", "**")
+    text = re.sub(r"(?<=\d)(?=[xy(])", "*", text)
+    text = re.sub(r"(?<=[xy])(?=\d|[xy(])", "*", text)
+    text = re.sub(r"(?<=\))(?=\d|[xy(])", "*", text)
+    text = re.sub(r"(?<=\d)(?=(?:pi|e)\b)", "*", text)
+    return text
+
+def solve_math(text):
+    raw = text.strip()
+    mode = "solve"
+    for word, kind in (("hosila", "diff"), ("derivative", "diff"), ("integral", "integrate"), ("integrali", "integrate")):
+        if word in raw.casefold():
+            mode = kind
+            raw = re.sub(word, "", raw, flags=re.I).strip(" :")
+            break
+    raw = _parse_math(raw)
+    if raw.count("=") > 1: raise ValueError("Tenglamada bitta = belgisi bo‘lishi kerak.")
+    if "=" in raw:
+        left_text, right_text = raw.split("=", 1)
+        left = _math_node(ast.parse(left_text, mode="eval").body)
+        right = _math_node(ast.parse(right_text, mode="eval").body)
+        if mode != "solve": raise ValueError("Hosila yoki integral uchun tenglama emas, funksiya yozing.")
+        solutions = sp.solve(sp.Eq(left, right), X)
+        if not solutions: return "Tenglama uchun x bo‘yicha yechim topilmadi. Ifodani tekshirib yuboring."
+        answer = ", ".join("x = " + str(sp.simplify(v)) for v in solutions)
+        if len(solutions) == 1:
+            check = sp.simplify((left-right).subs(X, solutions[0]))
+            return f"🧮 Yechim: {answer}\n\nTekshiruv: o‘rniga qo‘ysak {check} = 0."
+        return f"🧮 Yechimlar: {answer}"
+    expr = _math_node(ast.parse(raw, mode="eval").body)
+    if mode == "diff": result = sp.diff(expr, X)
+    elif mode == "integrate": result = sp.integrate(expr, X)
+    else: result = sp.simplify(expr)
+    return f"🧮 Javob: {sp.sstr(result)}"
+
+@router.message(Command("solve"))
+async def math_command(m: Message, command: CommandObject):
+    if not (command.args or "").strip():
+        return await m.answer("Misolni buyruqdan keyin yozing. Masalan: /solve 2x+3=7 yoki /solve hosila x^2")
+    try:
+        await m.answer(solve_math(command.args))
+    except Exception:
+        await m.answer("Misolni tushunmadim. Masalan: /solve 2x+3=7, /solve 3*(4+2), /solve hosila x^2.")
+
+@router.message(Command("ask"))
+async def ask_command(m: Message, command: CommandObject):
+    question = (command.args or "").strip()
+    if not question:
+        return await m.answer("Savolingizni yozing. Masalan: /ask SAT Math kursi haqida")
+    q = question.casefold()
+    key = "milliy" if ("milliy" in q or "sertifikat" in q) else "sat" if "sat" in q else "basic" if ("boshlang" in q or "asosiy" in q) else None
+    if key and key in CONTENT["courses"]:
+        course = CONTENT["courses"][key]
+        return await m.answer(f"<b>{course['title']}</b>\n\n{course['text']}", parse_mode="HTML")
+    await m.answer("Bu savolga hozir tayyor ma’lumotim yo‘q. Kurslar bo‘yicha «📚 Kurslar haqida» menyusidan tanlang. Misol yechish uchun /solve buyrug‘idan foydalaning.")
+
+@router.message(F.text)
+async def plain_text_math(m: Message, state: FSMContext):
+    if await state.get_state() is not None:
+        return
+    if m.chat.type != "private" and not (m.reply_to_message and m.reply_to_message.from_user and m.reply_to_message.from_user.id == (m.bot.id or 0)):
+        return
+    text = (m.text or "").strip()
+    if len(text) > 220:
+        return
+    try:
+        await m.answer(solve_math(text))
+    except Exception:
+        if m.chat.type == "private":
+            await m.answer("Matematik misol bo‘lsa /solve bilan yuboring. Masalan: /solve 2x+3=7. Kurs ma’lumoti uchun «📚 Kurslar haqida» menyusidan foydalaning.")
+
+# ---------------------------------------------------------------- target groups
+@router.message(Command("addgroup"))
+async def add_target_group(m: Message):
+    if not is_admin(m): return
+    if m.chat.type == "private":
+        return await m.answer("/addgroup buyrug‘ini bot yuborishi kerak bo‘lgan guruhning ichida yuboring.")
+    title = (m.chat.title or str(m.chat.id))[:160]
+    with db() as c:
+        c.execute("INSERT OR REPLACE INTO target_groups (chat_id, title, added_by) VALUES (?,?,?)",
+                  (m.chat.id, title, m.from_user.id))
+    await m.answer(f"✅ Guruh xabarlar ro‘yxatiga qo‘shildi: {title}")
+
+@router.message(Command("removegroup"))
+async def remove_target_group(m: Message):
+    if not is_admin(m): return
+    if m.chat.type == "private":
+        return await m.answer("/removegroup buyrug‘ini ro‘yxatdan olib tashlanadigan guruhning ichida yuboring.")
+    with db() as c:
+        cur = c.execute("DELETE FROM target_groups WHERE chat_id=?", (m.chat.id,))
+    await m.answer("Guruh ro‘yxatdan olib tashlandi." if cur.rowcount else "Bu guruh ro‘yxatda yo‘q edi.")
+
+@router.message(Command("groups"))
+async def list_target_groups(m: Message):
+    if not is_admin(m): return
+    with db() as c:
+        rows = c.execute("SELECT title, chat_id FROM target_groups ORDER BY title").fetchall()
+    await m.answer("\n".join(f"• {r['title']} ({r['chat_id']})" for r in rows) or "Hali guruh qo‘shilmagan.")
+
+@router.message(Command("grouppost"))
+async def admin_group_post(m: Message, command: CommandObject):
+    if not is_admin(m) or not (command.args or "").strip(): return
+    with db() as c:
+        rows = c.execute("SELECT chat_id FROM target_groups").fetchall()
+    sent = failed = 0
+    for row in rows:
+        try:
+            await m.bot.send_message(row["chat_id"], command.args)
+            sent += 1
+        except Exception:
+            failed += 1
+        await asyncio.sleep(0.05)
+    await m.answer(f"Guruhlarga yuborildi: {sent}/{len(rows)}" + (f"; xato: {failed}" if failed else ""))
+
 # --------------------------------------------------------------------- main
 def followup_kb():
     kb = InlineKeyboardBuilder()
@@ -602,6 +757,7 @@ async def main():
         raise SystemExit("BOT_TOKEN topilmadi. .env faylga yozing.")
     init_db()
     migrate_db()
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     bot = Bot(BOT_TOKEN)
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(router)
