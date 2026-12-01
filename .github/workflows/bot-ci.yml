@@ -1,0 +1,37 @@
+name: Bot CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Syntax and content
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check Python syntax
+        run: python -m py_compile bot.py
+
+      - name: Validate JSON content
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for name in ("content.json", "questions.json"):
+              data = json.loads(Path(name).read_text(encoding="utf-8"))
+              assert data, name
+              print(name, "ok")
+          PY
