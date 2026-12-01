@@ -36,6 +36,7 @@ logging.basicConfig(level=logging.INFO)
 BASE = Path(__file__).parent
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0") or 0)
+BOT_USERNAME = ""
 # Hostingda doimiy disk (volume) ulansa, DATA_DIR=/data qilib qo'yiladi
 DB_PATH = Path(os.getenv("DATA_DIR", str(BASE))) / "bot.db"
 QUESTIONS_PER_TEST = 5
@@ -554,6 +555,19 @@ def _math_node(node):
         return SAFE_FUNCTIONS[node.func.id](_math_node(node.args[0]))
     raise ValueError("Ifodada ruxsat etilmagan belgi yoki amal bor.")
 
+def _safe_expression(text):
+    tree = ast.parse(text, mode="eval")
+    nodes = list(ast.walk(tree))
+    if len(nodes) > 64:
+        raise ValueError("Ifoda juda uzun.")
+    for node in nodes:
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float) and abs(node.value) > 10**12:
+            raise ValueError("Son juda katta.")
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow) and isinstance(node.right, ast.Constant):
+            if type(node.right.value) in (int, float) and abs(node.right.value) > 100:
+                raise ValueError("Daraja 100 dan oshmasligi kerak.")
+    return _math_node(tree.body)
+
 def _parse_math(text):
     text = text.strip().replace("×", "*").replace("·", "*").replace("÷", "/").replace("−", "-").replace("^", "**")
     text = re.sub(r"(?<=\d)(?=[xy(])", "*", text)
@@ -564,6 +578,7 @@ def _parse_math(text):
 
 def solve_math(text):
     raw = text.strip()
+    if len(raw) > 220: raise ValueError("Misol juda uzun.")
     mode = "solve"
     for word, kind in (("hosila", "diff"), ("derivative", "diff"), ("integral", "integrate"), ("integrali", "integrate")):
         if word in raw.casefold():
@@ -574,8 +589,8 @@ def solve_math(text):
     if raw.count("=") > 1: raise ValueError("Tenglamada bitta = belgisi bo‘lishi kerak.")
     if "=" in raw:
         left_text, right_text = raw.split("=", 1)
-        left = _math_node(ast.parse(left_text, mode="eval").body)
-        right = _math_node(ast.parse(right_text, mode="eval").body)
+        left = _safe_expression(left_text)
+        right = _safe_expression(right_text)
         if mode != "solve": raise ValueError("Hosila yoki integral uchun tenglama emas, funksiya yozing.")
         solutions = sp.solve(sp.Eq(left, right), X)
         if not solutions: return "Tenglama uchun x bo‘yicha yechim topilmadi. Ifodani tekshirib yuboring."
@@ -584,7 +599,7 @@ def solve_math(text):
             check = sp.simplify((left-right).subs(X, solutions[0]))
             return f"🧮 Yechim: {answer}\n\nTekshiruv: o‘rniga qo‘ysak {check} = 0."
         return f"🧮 Yechimlar: {answer}"
-    expr = _math_node(ast.parse(raw, mode="eval").body)
+    expr = _safe_expression(raw)
     if mode == "diff": result = sp.diff(expr, X)
     elif mode == "integrate": result = sp.integrate(expr, X)
     else: result = sp.simplify(expr)
@@ -615,9 +630,14 @@ async def ask_command(m: Message, command: CommandObject):
 async def plain_text_math(m: Message, state: FSMContext):
     if await state.get_state() is not None:
         return
-    if m.chat.type != "private" and not (m.reply_to_message and m.reply_to_message.from_user and m.reply_to_message.from_user.id == (m.bot.id or 0)):
+    replied_to_bot = bool(m.reply_to_message and m.reply_to_message.from_user and m.reply_to_message.from_user.id == (m.bot.id or 0))
+    mention = ("@" + BOT_USERNAME).casefold() if BOT_USERNAME else ""
+    mentioned_bot = bool(mention and mention in (m.text or "").casefold())
+    if m.chat.type != "private" and not (replied_to_bot or mentioned_bot):
         return
     text = (m.text or "").strip()
+    if mentioned_bot:
+        text = re.sub(re.escape("@" + BOT_USERNAME), "", text, flags=re.I).strip(" ,:")
     if len(text) > 220:
         return
     try:
@@ -755,10 +775,12 @@ async def followup_loop(bot: Bot):
 async def main():
     if not BOT_TOKEN:
         raise SystemExit("BOT_TOKEN topilmadi. .env faylga yozing.")
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     init_db()
     migrate_db()
-    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     bot = Bot(BOT_TOKEN)
+    global BOT_USERNAME
+    BOT_USERNAME = (await bot.get_me()).username or ""
     dp = Dispatcher(storage=MemoryStorage())
     dp.include_router(router)
     background = asyncio.create_task(followup_loop(bot))  # noqa: F841
